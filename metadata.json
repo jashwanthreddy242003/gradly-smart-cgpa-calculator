@@ -1,0 +1,8 @@
+{
+  "name": "Gradly - Smart CGPA Calculator",
+  "description": "A modern and responsive CGPA calculator for students with multi-semester tracking, performance charts, and PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

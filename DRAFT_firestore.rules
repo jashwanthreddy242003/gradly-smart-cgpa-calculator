@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function isServerTimestamp(ts) { return ts == request.time; }
+
+    // --- User Profile Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && isValidUser(incoming())
+        && incoming().id == userId
+        && isServerTimestamp(incoming().updatedAt);
+      allow update: if isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && isServerTimestamp(incoming().updatedAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'targetGPA', 'photoURL', 'updatedAt']);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'targetGPA', 'updatedAt'])
+        && data.keys().size() == 5  // No shadow fields
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 256
+        && data.targetGPA is number && data.targetGPA >= 0 && data.targetGPA <= 10
+        && data.photoURL is string && data.photoURL.size() <= 1000;
+    }
+
+    // --- Semester Rules ---
+    match /semesters/{semesterId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(semesterId)
+        && isOwner(incoming().userId)
+        && isValidSemester(incoming())
+        && isServerTimestamp(incoming().updatedAt)
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)); // Relational integrity
+
+      allow update: if isSignedIn()
+        && isOwner(existing().userId)
+        && isOwner(incoming().userId)
+        && isValidSemester(incoming())
+        && isServerTimestamp(incoming().updatedAt)
+        && incoming().userId == existing().userId
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'year', 'subjects', 'gpa', 'included', 'updatedAt'])
+        );
+
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    function isValidSemester(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'year', 'subjects', 'gpa', 'included', 'updatedAt'])
+        && data.keys().size() == 8
+        && data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.year is string && data.year.size() <= 100
+        && data.gpa is number && data.gpa >= 0 && data.gpa <= 10
+        && data.included is bool
+        && data.subjects is list && data.subjects.size() <= 20
+        && (data.subjects.size() == 0 || (
+          data.subjects[0].keys().hasAll(['id', 'name', 'credits', 'grade']) &&
+          data.subjects[0].name is string && data.subjects[0].name.size() <= 200
+        ));
+    }
+  }
+}

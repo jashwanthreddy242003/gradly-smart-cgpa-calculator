@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile and target settings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique user ID from Firebase Auth" },
+        "name": { "type": "string", "description": "Display name of the student" },
+        "email": { "type": "string", "format": "email", "description": "User email address" },
+        "photoURL": { "type": "string", "description": "URL to the user's profile photo" },
+        "targetGPA": { "type": "number", "description": "Target CGPA for the student" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server-side timestamp of the last update" }
+      },
+      "required": ["id", "name", "email", "photoURL", "targetGPA", "updatedAt"]
+    },
+    "Semester": {
+      "title": "Semester Data",
+      "description": "Stores subjects and grades for a single semester",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique ID for the semester record" },
+        "userId": { "type": "string", "description": "The owner of this semester record" },
+        "name": { "type": "string", "description": "Semester name (e.g., I-Sem)" },
+        "year": { "type": "string", "description": "Academic year (e.g., First Year)" },
+        "subjects": { 
+          "type": "array",
+          "description": "List of subjects in the semester",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "credits": { "type": "string" },
+              "grade": { "type": "string" }
+            }
+          }
+        },
+        "gpa": { "type": "number", "description": "Calculated SGPA for this semester" },
+        "included": { "type": "boolean", "description": "Whether to include this semester in CGPA calculation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server-side timestamp of the last update" },
+        "createdAt": { "type": "number", "description": "Client-side timestamp for stable sorting" }
+      },
+      "required": ["id", "userId", "name", "year", "subjects", "gpa", "included", "updatedAt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles"
+    },
+    "/semesters/{semesterId}": {
+      "schema": { "$ref": "#/entities/Semester" },
+      "description": "User semester records"
+    }
+  }
+}
