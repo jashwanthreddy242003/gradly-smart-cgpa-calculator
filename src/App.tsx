@@ -42,6 +42,7 @@ import {
 } from 'recharts';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import { Analytics } from '@vercel/analytics/react';
 
 // Firebase Imports
 import { 
@@ -1148,6 +1149,7 @@ export default function App() {
           )}
         </button>
       </div>
+      <Analytics />
     </div>
   );
 }
